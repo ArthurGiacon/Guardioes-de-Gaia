@@ -1,0 +1,181 @@
+#pgzero
+import random
+
+cell = Actor('chao')
+cell1 = Actor('flor')
+size_w = 9 # Largura do campo em células
+size_h = 9 # Altura do campo em células
+WIDTH = cell.width * size_w
+HEIGHT = cell.height * size_h
+
+win = 0
+mode = "game"
+colli = 0
+
+TITLE = "𝐺𝑢𝑎𝑟𝑑𝑖𝑜̃𝑒𝑠 𝑑𝑒 𝐺𝑎𝑖𝑎" # Título do jogo
+FPS = 30 # Quadros por segundo
+my_map = [[0, 0, 0, 0, 0, 0, 0, 0, 1], 
+          [0, 1, 0, 0, 0, 0, 1, 0, 0], 
+          [0, 0, 0, 1, 1, 0, 0, 0, 0], 
+          [0, 0, 0, 0, 1, 0, 0, 0, 0], 
+          [0, 0, 1, 1, 0, 0, 1, 0, 0], 
+          [0, 1, 0, 0, 0, 1, 0, 0, 0], 
+          [0, 0, 0, 1, 0, 0, 1, 0, 0], 
+          [1, 0, 0, 0, 0, 0, 0, 0, 0], 
+          [1, 0, 0, 0, 0, 0, 0, 1, 0]]
+
+aru = Actor('Aru', size=(40,50))
+aru.top = cell.height
+aru.left = cell.width +15
+aru.health = 100
+aru.attack = 5
+
+inimigos = []
+
+for i in range(6):
+    x = random.randint(1, 7) * cell.width
+    y = random.randint(1, 6) * cell.height
+    inimigo = Actor("inimigo", topleft = (x, y), size=(50,40))
+    inimigo.health = random.randint(9, 20)
+    inimigo.attack = random.randint(5, 10)
+    inimigo.bonus = random.randint(1, 2)
+    inimigos.append(inimigo)
+
+def map_draw():
+    for i in range(len(my_map)):
+        for j in range(len(my_map[0])):
+            if my_map[i][j] == 0:
+                cell.left = cell.width*j
+                cell.top = cell.height*i
+                cell.draw()
+            elif my_map[i][j] == 1:
+                cell1.left = cell.width*j
+                cell1.top = cell.height*i
+                cell1.draw()
+                
+vidas = []
+cristais = [] 
+
+def draw():
+    if mode == 'game' or mode == 'level_2' or mode == 'level_3' or mode == 'level_4':
+        screen.fill("#2f3542")
+        map_draw()
+        aru.draw()
+        screen.draw.text("HP:", center=(25, 490), color = 'black', fontsize = 20)
+        screen.draw.text(aru.health, center=(75, 490), color = 'black', fontsize = 20)
+        screen.draw.text("AP:", center=(375, 490), color = 'black', fontsize = 20)
+        screen.draw.text(aru.attack, center=(425, 490), color = 'black', fontsize = 20)
+        for i in range(len(inimigos)):
+            inimigos[i].draw()
+            
+            screen.draw.text(inimigos[i].health, topleft=(inimigos[i].x + 5, inimigos[i].y - 30), color='white', fontsize=18)
+        for i in range(len(vidas)):
+            vidas[i].draw()
+        for i in range(len(cristais)):
+            cristais[i].draw()
+    elif mode == "end":
+        screen.fill("#2f3542")
+        if win == 4:
+            screen.draw.text("Você ganhou!", center=(WIDTH/2, HEIGHT/2), color = 'white', fontsize = 46)
+        else:
+            screen.draw.text("Você perdeu!", center=(WIDTH/2, HEIGHT/2), color = 'white', fontsize = 46)
+            
+def on_key_down(key):
+    global colli
+    old_x = aru.x
+    old_y = aru.y
+    if key == keys.d and aru.x + cell.width < WIDTH - cell.width:
+        aru.x += cell.width
+        aru.image = 'direita'
+    elif key == keys.a and aru.x - cell.width > cell.width:
+        aru.x -= cell.width
+        aru.image = 'esquerda'
+    elif key == keys.s and aru.y + cell.height < HEIGHT - cell.height:
+        aru.y += cell.height
+        aru.image = 'Aru'
+    elif key == keys.w and aru.y - cell.height > cell.height:
+        aru.y -= cell.height
+        aru.image = 'tras'
+        
+    # Colisão com inimigos
+    inimigo_index = aru.collidelist(inimigos)
+    if inimigo_index != -1:
+        aru.x = old_x
+        aru.y = old_y
+        colli = 1
+        inimigo = inimigos[inimigo_index]
+        inimigo.health -= aru.attack
+        aru.health -= inimigo.attack
+        if inimigo.health <= 0:
+            # Adicionando os bônus
+            if inimigo.bonus == 1:
+                vida = Actor('vida')
+                vida.pos = inimigo.pos
+                vidas.append(vida)
+            elif inimigo.bonus == 2:
+                cristal = Actor('cristal')
+                cristal.pos = inimigo.pos
+                cristais.append(cristal)
+            inimigos.pop(inimigo_index)
+        return
+
+def victory():
+    global mode, win
+    if inimigos == [] and aru.health > 0:
+        if win == 0:
+            mode = "level_2"
+            win = 1
+            aru.health += 100
+            for i in range(6):
+                x = random.randint(1, 6) * cell.width
+                y = random.randint(1, 6) * cell.height
+                inimigo = Actor("inimigo", topleft = (x, y), size = (50,50))
+                inimigo.health = random.randint(20, 30)
+                inimigo.attack = random.randint(5, 15)
+                inimigo.bonus = random.randint(0, 2)
+                inimigos.append(inimigo)
+        elif win == 1:
+            mode = "level_3"
+            win = 2
+            aru.health += 90
+            for i in range(6):
+                x = random.randint(1, 6) * cell.width
+                y = random.randint(1, 6) * cell.height
+                inimigo = Actor("inimigo", topleft = (x, y), size = (40,50))
+                inimigo.health = random.randint(25, 40)
+                inimigo.attack = random.randint(5, 15)
+                inimigo.bonus = random.randint(0, 2)
+                inimigos.append(inimigo)
+        elif win == 2:
+            mode = "level_4"
+            win = 3
+            aru.health += 100           
+            for i in range(1):
+                x = random.randint(3, 4) * cell.width
+                y = random.randint(3, 4) * cell.height
+                inimigo = Actor("drakar", topleft = (x, y), size = (100, 120))
+                inimigo.health = random.randint(200, 260)
+                inimigo.attack = random.randint(15, 20) 
+                inimigo.bonus = 0
+                inimigos.append(inimigo)
+        elif win == 3:
+            mode = "end"
+            win = 4
+    elif aru.health <= 0:
+        mode = "end"
+        win = -1
+
+# Lógica dos bônus
+def update(dt):
+    victory()
+    for i in range(len(vidas)):
+        if aru.colliderect(vidas[i]):
+            aru.health += 5
+            vidas.pop(i)
+            break
+        
+    for i in range(len(cristais)):
+        if aru.colliderect(cristais[i]):
+            aru.attack += 5
+            cristais.pop(i)
+            break
